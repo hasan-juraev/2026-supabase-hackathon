@@ -1,6 +1,15 @@
 import type { NextConfig } from "next";
 
+// The Supabase URL and publishable key are public values. Hosts may store them without the
+// NEXT_PUBLIC_ prefix (SUPABASE_URL, SUPABASE_ANON_KEY), so expose whichever name is set.
+const publicEnv: Record<string, string> = {};
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL;
+const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || process.env.SUPABASE_ANON_KEY;
+if (supabaseUrl) publicEnv.NEXT_PUBLIC_SUPABASE_URL = supabaseUrl;
+if (supabaseKey) publicEnv.NEXT_PUBLIC_SUPABASE_ANON_KEY = supabaseKey;
+
 const nextConfig: NextConfig = {
+  env: publicEnv,
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {
