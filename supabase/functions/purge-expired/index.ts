@@ -1,19 +1,27 @@
 // DocDrop: called every minute by pg_cron (see supabase/cron.sql).
 // Deploy with JWT verification OFF:  supabase functions deploy purge-expired --no-verify-jwt
-// Protected by the x-cron-secret header, which must match the CRON_SECRET Edge Function secret.
+// Protected by the x-cron-secret header, which must match the Vault secret `docdrop_cron_secret`.
+// The database does the check (check_cron_secret, service role only), so no secret is copied by hand.
 import { createClient } from 'npm:@supabase/supabase-js@2'
+
+// New projects only have sb_secret_ keys (SUPABASE_SECRET_KEYS); older ones have the service_role key
+const secretKeys = JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') ?? '{}')
+const adminKey: string = secretKeys['default'] ?? Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
 
 const admin = createClient(
   Deno.env.get('SUPABASE_URL')!,
-  Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
+  adminKey, // secret key: server-side only, never in the frontend
   { auth: { persistSession: false } },
 )
 
 Deno.serve(async (req) => {
-  const secret = Deno.env.get('CRON_SECRET')
-  if (!secret || req.headers.get('x-cron-secret') !== secret) {
-    return new Response('forbidden', { status: 403 })
-  }
+  // cron.sql generates a 256-bit hex secret: anything else is turned away before touching the database
+  const given = req.headers.get('x-cron-secret') ?? ''
+  if (!/^[0-9a-f]{64}$/.test(given)) return new Response('forbidden', { status: 403 })
+
+  const { data: allowed, error: checkError } = await admin.rpc('check_cron_secret', { p_secret: given })
+  if (checkError) return new Response('server error', { status: 500 })
+  if (allowed !== true) return new Response('forbidden', { status: 403 })
 
   const { data: docs, error } = await admin
     .from('documents')

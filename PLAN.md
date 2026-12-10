@@ -48,9 +48,9 @@ Built for Supabase Builder Day Seoul, 10 Dec 2026.
 ## Setup (about 10 minutes)
 
 1. Supabase: new project. Authentication > Sign In / Providers: allow anonymous sign-ins.
-2. SQL Editor: run `supabase/migrations/20261210000000_docdrop.sql`.
-3. Edge Functions: deploy `open-link` and `purge-expired` (dashboard editor, or `supabase functions deploy <name> --no-verify-jwt`). Turn JWT verification OFF for both: receivers and cron have no user session, and each function checks its own credentials. Add the secret `CRON_SECRET` (long random string). Optional: `APP_ORIGIN` = your Vercel URL.
-4. SQL Editor: fill in the 2 placeholders in `supabase/cron.sql` and run it.
+2. SQL Editor: run the files in `supabase/migrations/` in order (`..._docdrop.sql`, then `..._cron_secret_check.sql`).
+3. Edge Functions: deploy `open-link` and `purge-expired` (dashboard editor, or `supabase functions deploy <name> --no-verify-jwt`). Turn JWT verification OFF for both: receivers and cron have no user session, and each function checks its own credentials. Optional secret: `APP_ORIGIN` = your Vercel URL.
+4. SQL Editor: fill in the project ref in `supabase/cron.sql` and run it. It generates the cron secret inside Vault, and `purge-expired` checks it there, so no secret is copied by hand.
 5. Vercel: set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` (publishable key). Nothing secret goes to Vercel.
 
 Using Devin? Push this folder to your new public repo first so Devin can read it.

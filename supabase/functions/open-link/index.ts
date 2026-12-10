@@ -3,9 +3,13 @@
 // Always answers HTTP 200 with { ok: true | false, ... } for expected outcomes, 500 only on server errors.
 import { createClient } from 'npm:@supabase/supabase-js@2'
 
+// New projects only have sb_secret_ keys (SUPABASE_SECRET_KEYS); older ones have the service_role key
+const secretKeys = JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') ?? '{}')
+const adminKey: string = secretKeys['default'] ?? Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
+
 const admin = createClient(
   Deno.env.get('SUPABASE_URL')!,
-  Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, // server-side only, never in the frontend
+  adminKey, // secret key: server-side only, never in the frontend
   { auth: { persistSession: false } },
 )
 

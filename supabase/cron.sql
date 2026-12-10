@@ -1,14 +1,15 @@
 -- DocDrop: delete expired files every minute.
--- Run AFTER the purge-expired Edge Function is deployed and its CRON_SECRET secret is set.
--- 1) Replace YOUR-PROJECT-REF and YOUR-CRON-SECRET (same value as the CRON_SECRET Edge Function secret).
--- 2) Run in the SQL Editor.
+-- Run AFTER both migrations have run and the purge-expired Edge Function is deployed.
+-- 1) Replace YOUR-PROJECT-REF.
+-- 2) Run in the SQL Editor. The cron secret is generated inside Vault and purge-expired checks it
+--    there (check_cron_secret), so it is never copied anywhere by hand.
 -- If the two "create extension" lines fail, enable pg_cron and pg_net under Database > Extensions and skip them.
 
 create extension if not exists pg_cron with schema pg_catalog;
 create extension if not exists pg_net with schema extensions;
 
 select vault.create_secret('https://YOUR-PROJECT-REF.supabase.co/functions/v1/purge-expired', 'docdrop_purge_url');
-select vault.create_secret('YOUR-CRON-SECRET', 'docdrop_cron_secret');
+select vault.create_secret(encode(extensions.gen_random_bytes(32), 'hex'), 'docdrop_cron_secret');  -- 256-bit hex
 
 select cron.schedule(
   'docdrop-purge-expired',
