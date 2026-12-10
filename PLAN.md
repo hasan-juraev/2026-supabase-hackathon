@@ -39,7 +39,7 @@ Built for Supabase Builder Day Seoul, 10 Dec 2026.
 2. Link tokens are 256-bit random and only their SHA-256 hash is stored, so a database leak doesn't leak working links. The token lives in the URL fragment (`/v#token`), so it never reaches server logs.
 3. RLS on every table. Owners only see their own rows. Access logs are append-only: users can't insert, update or delete them.
 4. One-time views are atomic: a single UPDATE checks revoked, expiry and views left, so two fast clicks can't both open a 1-view link.
-5. IDOR blocked: a trigger rejects any `storage_path` outside the owner's own folder, so nobody can share someone else's file.
+5. IDOR blocked: a trigger only accepts a `storage_path` of exactly `<owner_id>/<uuid>.<ext>`, so nobody can share someone else's file, not even with a `../` path.
 6. Retention enforced by the database: a trigger caps `delete_at` at 30 days after upload. The UI can't extend it.
 7. Files are deleted through the Storage API. A SQL delete on `storage.objects` would leave orphan files in the bucket.
 8. Privacy by default: IPs stored truncated, EXIF/GPS stripped before upload, max 20 failed opens per IP prefix per 10 minutes.
